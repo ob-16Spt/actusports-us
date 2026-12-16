@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NBA et NFL</title>
+<meta name="claude:search" content="Accueil avec deux grands rectangles, NBA et NFL. Dans chacun : les matchs à venir, en cours et terminés en heure de Paris, filtrés par conférence, et le classement par conférence et au total. Ambiance parquet pour la NBA, pelouse pour la NFL. Données en direct quand la connexion le permet.">
+<style>
+:root{--txt:#f4f4f6;--mut:#a9abb3;--line:rgba(255,255,255,.12);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;min-height:100vh;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background-attachment:fixed}
+body[data-sport="nba"]{--acc:#ff7a1a;--glow:rgba(255,122,26,.35);background-color:#b5793a;background-image:
+ repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0 1px,transparent 1px 4px),
+ repeating-linear-gradient(90deg,transparent 0 78px,rgba(55,28,6,.5) 78px 80px),
+ repeating-linear-gradient(0deg,transparent 0 238px,rgba(55,28,6,.38) 238px 240px),
+ repeating-linear-gradient(90deg,rgba(255,232,185,.13) 0 80px,rgba(0,0,0,.07) 80px 160px),
+ linear-gradient(180deg,#c68c4b,#a56c35)}
+body[data-sport="nfl"]{--acc:#ffd23f;--glow:rgba(255,255,255,.28);background-color:#2a7d36;background-image:repeating-linear-gradient(0deg,#2f8a3c 0 50px,#2a7d36 50px 100px)}
+.bg{position:fixed;top:0;left:50%;transform:translateX(-50%);height:100vh;width:calc(100vh*.5769);z-index:-1;opacity:0;transition:opacity .6s;pointer-events:none;box-shadow:0 0 70px rgba(0,0,0,.55)}
+#bgnfl{width:calc(100vh*.4442)}
+@media (max-width:700px){.bg,#bgnfl{width:100vw}}
+body[data-sport="nba"] #bgnba,body[data-sport="nfl"] #bgnfl{opacity:1}
+body[data-sport="mlb"]{--acc:#ff4d4d;--glow:rgba(255,255,255,.25);background-color:#348f3f;background-image:repeating-linear-gradient(90deg,#3c9d48 0 60px,#348f3f 60px 120px)}
+body[data-sport="mlb"] #bgmlb{opacity:1}
+body[data-sport="l1"],body[data-sport="ldc"],body[data-sport="liga"],body[data-sport="pl"]{background-color:#2a8a3e;background-image:repeating-linear-gradient(0deg,#2f9a45 0 70px,#288a3c 70px 140px)}
+body[data-sport="l1"]{--acc:#d7f23a;--glow:rgba(215,242,58,.3)}
+body[data-sport="ldc"]{--acc:#6bb3ff;--glow:rgba(107,179,255,.3)}
+body[data-sport="liga"]{--acc:#ff5a5a;--glow:rgba(255,90,90,.3)}
+body[data-sport="pl"]{--acc:#c58bff;--glow:rgba(197,139,255,.3)}
+body[data-sport="l1"] #bgfoot,body[data-sport="ldc"] #bgfoot,body[data-sport="liga"] #bgfoot,body[data-sport="pl"] #bgfoot{opacity:1}
+.tile .tlp{background:#fff;padding:12px 16px;border-radius:22px;display:flex;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.tile .tlp svg{height:min(14vh,100px);width:auto}
+.ligues{display:none;position:sticky;top:0;z-index:7;margin:0 -14px;padding:8px 14px;border:0;border-radius:0;background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}
+body[data-fam="foot"] .ligues{display:flex}
+body[data-fam="foot"] .bar{top:56px}
+.ligues{height:56px;box-sizing:border-box}
+.ligues button{font-size:.72rem;padding:4px 2px;line-height:1.15}
+.tbl.foot .tr{grid-template-columns:26px 1fr 26px 26px 26px 26px 36px 34px;gap:4px;padding:9px 8px;font-size:.78rem}
+.tbl.foot .eqn{font-size:.82rem;gap:7px}
+.tbl.foot .lg,.tbl.foot .logo{width:24px;height:24px;font-size:.5rem}
+.live{color:#ff5a5a;font-weight:800}
+.pt{display:inline-block;min-width:18px;padding:1px 6px;margin-left:4px;border-radius:10px;background:#ff3b3b;color:#fff;font-size:.72rem;font-weight:800}
+main{max-width:600px;margin:0 auto;padding:0 14px 40px}
+.hero{padding:22px 2px 14px;background:radial-gradient(ellipse at 50% -30%,var(--glow),transparent 70%)}
+.sw{display:flex;gap:6px;padding:5px;border-radius:18px;background:rgba(0,0,0,.55);border:1px solid var(--line);backdrop-filter:blur(6px)}
+.sw button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 6px;border:0;border-radius:13px;background:transparent;color:#d6d7dc;font-size:1.05rem;font-weight:800;letter-spacing:.06em;cursor:pointer}
+.sw button.on{background:var(--acc);color:#111;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.sw svg{width:22px;height:22px}
+.brand{display:flex;align-items:center;gap:12px;margin-top:20px;min-height:56px}
+.brand img{height:56px;width:auto;display:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+h1{font-size:2.3rem;margin:0;letter-spacing:.05em;font-weight:900;line-height:1;text-shadow:0 3px 12px rgba(0,0,0,.55)}
+.tag{display:inline-block;margin-top:12px;font-size:.82rem;color:#eee;background:rgba(0,0,0,.5);padding:5px 12px;border-radius:20px}
+.bar{position:sticky;top:0;z-index:5;padding:10px 0 8px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.35));backdrop-filter:blur(8px)}
+.tabs{display:flex;gap:6px;background:rgba(0,0,0,.55);border:1px solid var(--line);padding:4px;border-radius:14px}
+.tabs button{flex:1;padding:10px 6px;border:0;background:transparent;color:#cfd0d6;border-radius:10px;font-size:.95rem;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--acc);color:#111;font-weight:800}
+.sous{margin-top:8px;background:transparent;border:0;padding:0;gap:8px;flex-wrap:wrap}
+.sous button{flex:none;padding:7px 14px;font-size:.82rem;border:1px solid var(--line);border-radius:20px;background:rgba(0,0,0,.55)}
+.sous button.on{background:#fff;color:#000}
+h2{display:flex;align-items:center;justify-content:space-between;font-size:.78rem;color:#fff;text-transform:uppercase;letter-spacing:.12em;margin:22px 2px 10px;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+h2 span{background:rgba(0,0,0,.6);border-radius:20px;padding:3px 10px;letter-spacing:0;font-size:.75rem;text-shadow:none}
+.g{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;border-radius:18px;padding:16px 10px;margin-bottom:10px;border:1px solid var(--line);box-shadow:0 8px 22px rgba(0,0,0,.35);background:linear-gradient(90deg,var(--a) 0%,transparent 40%,transparent 60%,var(--b) 100%),rgba(12,12,15,.86);animation:up .35s both}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.g{animation:none}}
+.eq{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:.8rem;font-weight:600;min-width:0}
+.logo,.lg{width:52px;height:52px}
+.logo{border-radius:50%;color:#fff;font-size:.8rem;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 -8px 14px rgba(0,0,0,.25),inset 0 6px 10px rgba(255,255,255,.18)}
+.lg{object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.mid{text-align:center;min-width:84px}
+.heure{font-size:1.6rem;font-weight:800;color:var(--acc)}
+.petit{font-size:.62rem;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+.score{font-size:1.7rem;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score i{font-style:normal;color:#666a72}
+.perd{opacity:.45}
+.gagne .nom::after{content:" ✓";color:var(--acc)}
+.vide{color:#fff;background:rgba(0,0,0,.55);border-radius:14px;text-align:center;padding:40px 10px;margin-top:16px}
+footer{color:#fff;opacity:.7;font-size:.72rem;text-align:center;margin-top:30px;text-shadow:0 1px 4px #000}
+
+body[data-sport="home"]{background:#000;background-image:none}
+body[data-sport="home"] #sport,body:not([data-sport="home"]) #accueil{display:none}
+#accueil{position:fixed;inset:0;display:grid;grid-template-rows:1fr 1fr;grid-template-columns:1fr 1fr;gap:3px;background:#000;z-index:10}
+
+.tile{position:relative;overflow:hidden;border:0;padding:0;cursor:pointer;color:#fff;background:#000;font:inherit}
+.tile .tb{position:absolute;inset:0;width:100%;height:100%;transition:transform .6s}
+.tile:hover .tb,.tile:focus-visible .tb{transform:scale(1.06)}
+.tile .in{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at center,rgba(0,0,0,.18),rgba(0,0,0,.55))}
+.tile .tl{height:min(16vh,120px);max-width:70%;object-fit:contain;background:#fff;padding:14px 20px;border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.tile .tx{display:none;font-size:3.4rem;font-weight:900;letter-spacing:.06em;text-shadow:0 4px 18px #000}
+.tile .sub{font-size:.66rem;text-align:center;font-weight:700;letter-spacing:.14em;text-transform:uppercase;background:rgba(0,0,0,.62);padding:8px 16px;border-radius:30px}
+.back{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--line);border-radius:20px;background:rgba(0,0,0,.6);color:#fff;font-size:.85rem;font-weight:700;cursor:pointer}
+.secs button{font-size:1.02rem;padding:12px 6px}
+.tbl{background:rgba(12,12,15,.88);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:14px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.tr{display:grid;grid-template-columns:34px 1fr 40px 40px 52px;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.07);font-variant-numeric:tabular-nums;border-left:4px solid transparent}
+.tbl.nfl .tr{grid-template-columns:34px 1fr 36px 36px 36px 52px}
+.tr:last-child{border-bottom:0}
+.tr.th{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);background:rgba(255,255,255,.04)}
+.tr.q{border-left-color:#35c759}.tr.pi{border-left-color:#ffb020}
+.tr span:nth-child(n+3){text-align:center}
+.rk{color:var(--mut);font-weight:700}
+.eqn{display:flex;align-items:center;gap:10px;min-width:0;font-weight:600;font-size:.92rem}
+.eqn small{color:var(--mut);font-weight:700;font-size:.62rem;letter-spacing:.08em}
+.tbl .lg,.tbl .logo{width:30px;height:30px;font-size:.55rem;flex:none}
+.pc{font-weight:800}
+.legende{margin:10px 4px 0;color:#fff;font-size:.74rem;text-shadow:0 1px 4px #000;display:flex;gap:14px;flex-wrap:wrap}
+.legende i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+
+.mvp{margin-top:14px;border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.45);background:linear-gradient(135deg,var(--c),transparent 60%),rgba(12,12,15,.92)}
+.mvp .ban{padding:9px 16px;font-size:.72rem;font-weight:900;letter-spacing:.18em;text-transform:uppercase;background:var(--acc);color:#111}
+.mvp .corps{display:flex;gap:16px;align-items:center;padding:18px 16px}
+.ph{flex:none;width:108px;height:108px;border-radius:50%;overflow:hidden;border:4px solid var(--c);background:#222;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.ph img{width:100%;height:100%;object-fit:cover;object-position:top}
+.ini{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:900;color:#fff;background:var(--c)}
+.nm{font-size:1.4rem;font-weight:900;line-height:1.1}
+.ss{color:var(--mut);font-size:.8rem;margin-top:4px}
+.chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.09);border-radius:12px;padding:6px 12px;text-align:center;min-width:56px}
+.chip b{display:block;font-size:1.4rem;line-height:1.1}
+.chip i{font-style:normal;font-size:.6rem;letter-spacing:.12em;color:var(--mut)}
+.lines{margin-top:10px;font-size:.85rem;line-height:1.55}
+.lines b{color:var(--acc)}
+.mt{margin-top:10px;font-size:.75rem;color:var(--mut)}
+.ot{display:grid;grid-template-columns:24px 44px 1fr;gap:10px;align-items:start;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.07)}
+.ot:last-child{border-bottom:0}
+.ot .mini{width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid var(--c);background:#222}
+.ot .ini{font-size:.9rem}
+.ot .mini img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.ot .n{font-weight:700;font-size:.92rem}
+.ot .d{color:var(--mut);font-size:.74rem;margin-top:2px}
+@media (max-width:420px){.ph{width:88px;height:88px}.nm{font-size:1.2rem}}
+</style>
+</head>
+<body data-sport="home">
+<svg class="bg" id="bgnba" viewBox="0 0 600 1040" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="pk" width="120" height="80" patternUnits="userSpaceOnUse"><rect x="0" width="20" height="80" fill="#c98f50"/><path d="M0 0V80M0 30H20" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="20" width="20" height="80" fill="#d29b5d"/><path d="M20 0V80M20 62H40" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="40" width="20" height="80" fill="#c48a4a"/><path d="M40 0V80M40 14H60" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="60" width="20" height="80" fill="#cf9657"/><path d="M60 0V80M60 48H80" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="80" width="20" height="80" fill="#c78d4d"/><path d="M80 0V80M80 70H100" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="100" width="20" height="80" fill="#d09a5a"/><path d="M100 0V80M100 22H120" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/></pattern>
+<radialGradient id="vn" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".5"/></radialGradient></defs>
+<rect width="600" height="1040" fill="url(#pk)"/>
+<path fill-rule="evenodd" d="M0 0H600V1040H0Z M50 50H550V990H50Z" fill="rgba(70,30,5,.3)"/>
+<g id="demi" stroke="#f6efe0" stroke-width="5" fill="none"><rect x="220" y="50" width="160" height="190" fill="rgba(200,55,30,.5)"/><circle cx="300" cy="240" r="60"/><path d="M80 50V192A237.5 237.5 0 0 0 520 192V50"/><path d="M260 102.5A40 40 0 0 0 340 102.5"/><path d="M270 90H330"/><circle cx="300" cy="102.5" r="9" stroke="#ff7a1a"/></g>
+<use href="#demi" transform="rotate(180 300 520)"/>
+<g stroke="#f6efe0" stroke-width="5" fill="none"><rect x="50" y="50" width="500" height="940"/><path d="M50 520H550"/><circle cx="300" cy="520" r="60"/></g>
+<rect width="600" height="1040" fill="url(#vn)"/></svg>
+<svg class="bg" id="bgnfl" viewBox="0 0 533 1200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="st" width="533" height="100" patternUnits="userSpaceOnUse"><rect width="533" height="50" fill="#32913f"/><rect y="50" width="533" height="50" fill="#2b8037"/></pattern>
+<pattern id="y5" width="533" height="50" y="100" patternUnits="userSpaceOnUse"><path d="M0 0H533" stroke="#fff" stroke-opacity=".8" stroke-width="3"/></pattern>
+<radialGradient id="vf" cx="50%" cy="50%" r="80%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
+<rect width="533" height="1200" fill="url(#st)"/>
+<rect width="533" height="100" fill="#1f6a2d" fill-opacity=".85"/><rect y="1100" width="533" height="100" fill="#1f6a2d" fill-opacity=".85"/>
+<rect y="100" width="533" height="1000" fill="url(#y5)"/>
+<g stroke="#fff" stroke-width="6"><path d="M0 100H533M0 1100H533"/></g>
+<path d="M200 100V1100M333 100V1100" stroke="#fff" stroke-opacity=".85" stroke-width="12" stroke-dasharray="2 8"/>
+<g fill="#fff" fill-opacity=".88" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="44" text-anchor="middle"><text x="70" y="200" transform="rotate(90 70 200)">10</text><text x="463" y="200" transform="rotate(-90 463 200)">10</text><text x="70" y="300" transform="rotate(90 70 300)">20</text><text x="463" y="300" transform="rotate(-90 463 300)">20</text><text x="70" y="400" transform="rotate(90 70 400)">30</text><text x="463" y="400" transform="rotate(-90 463 400)">30</text><text x="70" y="500" transform="rotate(90 70 500)">40</text><text x="463" y="500" transform="rotate(-90 463 500)">40</text><text x="70" y="600" transform="rotate(90 70 600)">50</text><text x="463" y="600" transform="rotate(-90 463 600)">50</text><text x="70" y="700" transform="rotate(90 70 700)">40</text><text x="463" y="700" transform="rotate(-90 463 700)">40</text><text x="70" y="800" transform="rotate(90 70 800)">30</text><text x="463" y="800" transform="rotate(-90 463 800)">30</text><text x="70" y="900" transform="rotate(90 70 900)">20</text><text x="463" y="900" transform="rotate(-90 463 900)">20</text><text x="70" y="1000" transform="rotate(90 70 1000)">10</text><text x="463" y="1000" transform="rotate(-90 463 1000)">10</text></g>
+<rect x="4" y="4" width="525" height="1192" fill="none" stroke="#fff" stroke-width="6"/>
+<rect width="533" height="1200" fill="url(#vf)"/></svg>
+<svg class="bg" id="bgmlb" viewBox="0 0 600 1040" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="gr" width="120" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#3c9d48"/><rect x="60" width="60" height="60" fill="#348f3f"/></pattern>
+<radialGradient id="vm" cx="50%" cy="60%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".5"/></radialGradient></defs>
+<rect width="600" height="1040" fill="url(#gr)"/>
+<circle cx="300" cy="900" r="670" fill="none" stroke="#a9754a" stroke-width="64" stroke-opacity=".9"/>
+<path d="M300 900L-220 380M300 900L820 380" stroke="#fff" stroke-width="5" stroke-opacity=".9"/>
+<circle cx="300" cy="740" r="238" fill="#b98558"/>
+<path d="M300 878L442 740L300 602L158 740Z" fill="#3c9d48"/>
+<path d="M300 900L460 740L300 580L140 740Z" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".95"/>
+<circle cx="300" cy="900" r="44" fill="#c99a6e"/>
+<circle cx="300" cy="745" r="28" fill="#c99a6e"/><rect x="290" y="742" width="20" height="5" fill="#fff"/>
+<g fill="#fff"><rect x="449" y="729" width="22" height="22" transform="rotate(45 460 740)"/><rect x="289" y="569" width="22" height="22" transform="rotate(45 300 580)"/><rect x="129" y="729" width="22" height="22" transform="rotate(45 140 740)"/><path d="M288 891H312V902L300 914L288 902Z"/></g>
+<rect width="600" height="1040" fill="url(#vm)"/></svg>
+<svg class="bg" id="bgfoot" viewBox="0 0 600 1040" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="pf" width="600" height="160" patternUnits="userSpaceOnUse"><rect width="600" height="80" fill="#34a04a"/><rect y="80" width="600" height="80" fill="#2c8f40"/></pattern>
+<radialGradient id="vp" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".5"/></radialGradient></defs>
+<rect width="600" height="1040" fill="url(#pf)"/>
+<g id="surf" stroke="#fff" stroke-width="4" fill="none" stroke-opacity=".92"><rect x="152" y="50" width="296" height="121"/><rect x="233" y="50" width="134" height="40"/><circle cx="300" cy="131" r="3" fill="#fff"/><path d="M246 171A67 67 0 0 0 354 171"/></g>
+<use href="#surf" transform="rotate(180 300 520)"/>
+<g stroke="#fff" stroke-width="4" fill="none" stroke-opacity=".92"><rect x="50" y="50" width="500" height="940"/><path d="M50 520H550"/><circle cx="300" cy="520" r="75"/><circle cx="300" cy="520" r="4" fill="#fff"/></g>
+<rect width="600" height="1040" fill="url(#vp)"/></svg>
+<div id="accueil">
+  <button class="tile" data-go="nba" aria-label="Ouvrir la NBA"><svg class="tb" id="tbnba" viewBox="0 0 600 1040" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="pkt" width="120" height="80" patternUnits="userSpaceOnUse"><rect x="0" width="20" height="80" fill="#c98f50"/><path d="M0 0V80M0 30H20" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="20" width="20" height="80" fill="#d29b5d"/><path d="M20 0V80M20 62H40" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="40" width="20" height="80" fill="#c48a4a"/><path d="M40 0V80M40 14H60" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="60" width="20" height="80" fill="#cf9657"/><path d="M60 0V80M60 48H80" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="80" width="20" height="80" fill="#c78d4d"/><path d="M80 0V80M80 70H100" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/><rect x="100" width="20" height="80" fill="#d09a5a"/><path d="M100 0V80M100 22H120" stroke="rgba(60,30,5,.38)" stroke-width="1.2"/></pattern>
+<radialGradient id="vnt" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".5"/></radialGradient></defs>
+<rect width="600" height="1040" fill="url(#pkt)"/>
+<path fill-rule="evenodd" d="M0 0H600V1040H0Z M50 50H550V990H50Z" fill="rgba(70,30,5,.3)"/>
+<g id="demit" stroke="#f6efe0" stroke-width="5" fill="none"><rect x="220" y="50" width="160" height="190" fill="rgba(200,55,30,.5)"/><circle cx="300" cy="240" r="60"/><path d="M80 50V192A237.5 237.5 0 0 0 520 192V50"/><path d="M260 102.5A40 40 0 0 0 340 102.5"/><path d="M270 90H330"/><circle cx="300" cy="102.5" r="9" stroke="#ff7a1a"/></g>
+<use href="#demit" transform="rotate(180 300 520)"/>
+<g stroke="#f6efe0" stroke-width="5" fill="none"><rect x="50" y="50" width="500" height="940"/><path d="M50 520H550"/><circle cx="300" cy="520" r="60"/></g>
+<rect width="600" height="1040" fill="url(#vnt)"/></svg>
+    <span class="in"><img class="tl" alt="NBA" src="https://cdn.nba.com/logos/leagues/L/logo-nba.svg" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="tx">NBA</span><span class="sub">Matchs · Classement · MVP</span></span></button>
+  <button class="tile" data-go="nfl" aria-label="Ouvrir la NFL"><svg class="tb" id="tbnfl" viewBox="0 0 533 1200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="stt" width="533" height="100" patternUnits="userSpaceOnUse"><rect width="533" height="50" fill="#32913f"/><rect y="50" width="533" height="50" fill="#2b8037"/></pattern>
+<pattern id="y5t" width="533" height="50" y="100" patternUnits="userSpaceOnUse"><path d="M0 0H533" stroke="#fff" stroke-opacity=".8" stroke-width="3"/></pattern>
+<radialGradient id="vft" cx="50%" cy="50%" r="80%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
+<rect width="533" height="1200" fill="url(#stt)"/>
+<rect width="533" height="100" fill="#1f6a2d" fill-opacity=".85"/><rect y="1100" width="533" height="100" fill="#1f6a2d" fill-opacity=".85"/>
+<rect y="100" width="533" height="1000" fill="url(#y5t)"/>
+<g stroke="#fff" stroke-width="6"><path d="M0 100H533M0 1100H533"/></g>
+<path d="M200 100V1100M333 100V1100" stroke="#fff" stroke-opacity=".85" stroke-width="12" stroke-dasharray="2 8"/>
+<g fill="#fff" fill-opacity=".88" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="44" text-anchor="middle"><text x="70" y="200" transform="rotate(90 70 200)">10</text><text x="463" y="200" transform="rotate(-90 463 200)">10</text><text x="70" y="300" transform="rotate(90 70 300)">20</text><text x="463" y="300" transform="rotate(-90 463 300)">20</text><text x="70" y="400" transform="rotate(90 70 400)">30</text><text x="463" y="400" transform="rotate(-90 463 400)">30</text><text x="70" y="500" transform="rotate(90 70 500)">40</text><text x="463" y="500" transform="rotate(-90 463 500)">40</text><text x="70" y="600" transform="rotate(90 70 600)">50</text><text x="463" y="600" transform="rotate(-90 463 600)">50</text><text x="70" y="700" transform="rotate(90 70 700)">40</text><text x="463" y="700" transform="rotate(-90 463 700)">40</text><text x="70" y="800" transform="rotate(90 70 800)">30</text><text x="463" y="800" transform="rotate(-90 463 800)">30</text><text x="70" y="900" transform="rotate(90 70 900)">20</text><text x="463" y="900" transform="rotate(-90 463 900)">20</text><text x="70" y="1000" transform="rotate(90 70 1000)">10</text><text x="463" y="1000" transform="rotate(-90 463 1000)">10</text></g>
+<rect x="4" y="4" width="525" height="1192" fill="none" stroke="#fff" stroke-width="6"/>
+<rect width="533" height="1200" fill="url(#vft)"/></svg>
+    <span class="in"><img class="tl" alt="NFL" src="https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="tx">NFL</span><span class="sub">Matchs · Classement · MVP</span></span></button>
+  <button class="tile" data-go="mlb" aria-label="Ouvrir la MLB"><svg class="tb" id="tbmlb" viewBox="0 0 600 1040" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="grt" width="120" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#3c9d48"/><rect x="60" width="60" height="60" fill="#348f3f"/></pattern>
+<radialGradient id="vmt" cx="50%" cy="60%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".5"/></radialGradient></defs>
+<rect width="600" height="1040" fill="url(#grt)"/>
+<circle cx="300" cy="900" r="670" fill="none" stroke="#a9754a" stroke-width="64" stroke-opacity=".9"/>
+<path d="M300 900L-220 380M300 900L820 380" stroke="#fff" stroke-width="5" stroke-opacity=".9"/>
+<circle cx="300" cy="740" r="238" fill="#b98558"/>
+<path d="M300 878L442 740L300 602L158 740Z" fill="#3c9d48"/>
+<path d="M300 900L460 740L300 580L140 740Z" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".95"/>
+<circle cx="300" cy="900" r="44" fill="#c99a6e"/>
+<circle cx="300" cy="745" r="28" fill="#c99a6e"/><rect x="290" y="742" width="20" height="5" fill="#fff"/>
+<g fill="#fff"><rect x="449" y="729" width="22" height="22" transform="rotate(45 460 740)"/><rect x="289" y="569" width="22" height="22" transform="rotate(45 300 580)"/><rect x="129" y="729" width="22" height="22" transform="rotate(45 140 740)"/><path d="M288 891H312V902L300 914L288 902Z"/></g>
+<rect width="600" height="1040" fill="url(#vmt)"/></svg>
+    <span class="in"><img class="tl" alt="MLB" src="https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="tx">MLB</span><span class="sub">Matchs · Classement · MVP</span></span></button>
+  <button class="tile" data-go="foot" aria-label="Ouvrir le foot"><svg class="tb" id="tbfoot" viewBox="0 0 600 1040" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="pft" width="600" height="160" patternUnits="userSpaceOnUse"><rect width="600" height="80" fill="#34a04a"/><rect y="80" width="600" height="80" fill="#2c8f40"/></pattern>
+<radialGradient id="vpt" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".5"/></radialGradient></defs>
+<rect width="600" height="1040" fill="url(#pft)"/>
+<g id="surft" stroke="#fff" stroke-width="4" fill="none" stroke-opacity=".92"><rect x="152" y="50" width="296" height="121"/><rect x="233" y="50" width="134" height="40"/><circle cx="300" cy="131" r="3" fill="#fff"/><path d="M246 171A67 67 0 0 0 354 171"/></g>
+<use href="#surft" transform="rotate(180 300 520)"/>
+<g stroke="#fff" stroke-width="4" fill="none" stroke-opacity=".92"><rect x="50" y="50" width="500" height="940"/><path d="M50 520H550"/><circle cx="300" cy="520" r="75"/><circle cx="300" cy="520" r="4" fill="#fff"/></g>
+<rect width="600" height="1040" fill="url(#vpt)"/></svg>
+    <span class="in"><span class="tlp"><svg viewBox="0 0 100 100"><defs><radialGradient id="ballg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#f2f2f2"/><stop offset="1" stop-color="#cfcfcf"/></radialGradient><clipPath id="ballc"><circle cx="50" cy="50" r="46"/></clipPath></defs><circle cx="50" cy="50" r="46" fill="url(#ballg)"/><g clip-path="url(#ballc)"><polygon points="50.0,35.0 64.3,45.4 58.8,62.1 41.2,62.1 35.7,45.4" fill="#161616"/><polygon points="50.0,18.0 35.7,7.6 41.2,-9.1 58.8,-9.1 64.3,7.6" fill="#161616"/><polygon points="80.4,40.1 85.9,23.3 103.5,23.3 109.0,40.1 94.7,50.5" fill="#161616"/><polygon points="68.8,75.9 86.4,75.9 91.9,92.7 77.6,103.0 63.4,92.7" fill="#161616"/><polygon points="31.2,75.9 36.6,92.7 22.4,103.0 8.1,92.7 13.6,75.9" fill="#161616"/><polygon points="19.6,40.1 5.3,50.5 -9.0,40.1 -3.5,23.3 14.1,23.3" fill="#161616"/><g stroke="#161616" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M50.0 35.0L50.0 19.0"/><path d="M58.8 -9.1L103.5 23.3"/><path d="M64.3 45.4L79.5 40.4"/><path d="M109.0 40.1L91.9 92.7"/><path d="M58.8 62.1L68.2 75.1"/><path d="M77.6 103.0L22.4 103.0"/><path d="M41.2 62.1L31.8 75.1"/><path d="M8.1 92.7L-9.0 40.1"/><path d="M35.7 45.4L20.5 40.4"/><path d="M-3.5 23.3L41.2 -9.1"/></g></g><circle cx="50" cy="50" r="46" fill="none" stroke="#161616" stroke-width="3"/></svg></span><span class="tx" style="display:block;font-size:2rem">FOOT</span><span class="sub">Ligue 1 · Premier League · LaLiga · LDC</span></span></button>
+</div>
+<main id="sport">
+<div class="tabs ligues" id="ligues"><button data-k="l1">Ligue 1</button><button data-k="ldc">Ligue des champions</button><button data-k="liga">LaLiga</button><button data-k="pl">Premier League</button></div>
+<div class="hero">
+  <button class="back" id="retour">‹ Accueil</button>
+  <div class="brand"><img id="lg" alt=""><h1 id="titre">NBA</h1></div>
+  <div class="tag" id="tag"></div>
+</div>
+<div class="bar">
+  <div class="tabs secs" id="secs"><button data-sec="m" class="on">Matchs</button><button data-sec="c">Classement</button><button data-sec="v">MVP</button></div>
+  <div class="tabs sous" id="principal"><button data-v="a" class="on"></button><button data-v="c"></button><button data-v="r"></button></div>
+  <div class="tabs sous" id="conf"></div>
+</div>
+<section id="contenu"></section>
+<footer id="pied"></footer>
+</main>
+<script>
+// Équipes : "CODE|nom|conférence|couleur;..."
+function eq(s){const o={};s.split(";").forEach(t=>{const [c,n,k,col]=t.split("|");o[c]=[n,k,col];});return o;}
+const NBAID={ATL:37,BOS:38,CLE:39,NOP:40,CHI:41,DAL:42,DEN:43,GSW:44,HOU:45,LAC:46,LAL:47,MIA:48,MIL:49,MIN:50,BKN:51,NYK:52,ORL:53,IND:54,PHI:55,PHX:56,POR:57,SAC:58,SAS:59,OKC:60,TOR:61,UTA:62,MEM:63,WAS:64,DET:65,CHA:66};
+const ESP={JAC:"jax",LA:"lar",WAS:"wsh"};
+const EXT=["png","webp","svg","jpg"];
+const SP={
+nba:{nom:"NBA",tag:"Les matchs de la nuit et les derniers scores · heure de Paris",
+ logo:"https://cdn.nba.com/logos/leagues/L/logo-nba.svg",lab:["Matchs de la nuit","En cours","Résultats"],
+ conf:[["all","Tous"],["E","Est"],["O","Ouest"],["I","Est – Ouest"]],
+ eq:eq("ATL|Hawks|E|#e03a3e;BOS|Celtics|E|#007a33;BKN|Nets|E|#3a3a3a;CHA|Hornets|E|#1d1160;CHI|Bulls|E|#ce1141;CLE|Cavaliers|E|#860038;DET|Pistons|E|#c8102e;IND|Pacers|E|#002d62;MIA|Heat|E|#98002e;MIL|Bucks|E|#00471b;NYK|Knicks|E|#006bb6;ORL|Magic|E|#0077c0;PHI|76ers|E|#006bb6;TOR|Raptors|E|#ce1141;WAS|Wizards|E|#002b5c;DAL|Mavericks|O|#00538c;DEN|Nuggets|O|#0e2a52;GSW|Warriors|O|#1d428a;HOU|Rockets|O|#ce1141;LAC|Clippers|O|#c8102e;LAL|Lakers|O|#552583;MEM|Grizzlies|O|#5d76a9;MIN|Timberwolves|O|#236192;NOP|Pelicans|O|#0c2340;OKC|Thunder|O|#007ac1;PHX|Suns|O|#e56020;POR|Trail Blazers|O|#e03a3e;SAC|Kings|O|#5a2d81;SAS|Spurs|O|#6b6f75;UTA|Jazz|O|#3b2a8f"),
+ src:c=>{const l=[];EXT.forEach(e=>l.push("logos/nba/"+c+"."+e));EXT.forEach(e=>l.push("logos/"+c+"."+e));["primary","global"].forEach(v=>l.push("https://cdn.nba.com/logos/nba/16106127"+NBAID[c]+"/"+v+"/L/logo.svg"));return l;},
+ a:[["Nuit du 13 au 14 décembre",[["BOS","BKN","21h00"],["TOR","OKC","21h30"],["DET","IND","23h00"],["HOU","CHI","00h00"],["LAC","SAS","01h00"],["NOP","SAC","03h00"]]]],
+ r:[["Nuit du 12 au 13 décembre",[["ATL",121,"POR",114],["DEN",137,"UTA",123],["MIN",131,"PHX",119],["NYK",98,"MIA",104],["GSW",116,"CLE",106],["ORL",118,"PHI",100],["CHA",96,"WAS",90],["MIL",103,"MEM",136]]],
+  ["Nuit du 11 au 12 décembre",[["SAS",84,"BOS",94]]],
+  ["Nuit du 10 au 11 décembre",[["IND",105,"WAS",106],["NYK",114,"CHA",103],["DET",110,"PHI",93],["CHI",106,"ORL",101],["NOP",116,"BKN",121],["CLE",89,"MIA",139],["POR",95,"DAL",129],["TOR",130,"MIL",119],["OKC",123,"PHX",104],["UTA",120,"LAL",119],["DEN",117,"GSW",142],["MIN",106,"SAC",109],["HOU",127,"LAC",113]]]]},
+nfl:{nom:"NFL",tag:"Les matchs à venir et les derniers scores · heure de Paris",
+ logo:"https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",lab:["Matchs à venir","En cours","Résultats"],
+ conf:[["all","Tous"],["A","AFC"],["N","NFC"],["I","AFC – NFC"]],
+ eq:eq("BAL|Ravens|A|#241773;BUF|Bills|A|#00338d;CIN|Bengals|A|#fb4f14;CLE|Browns|A|#e8590c;DEN|Broncos|A|#fb4f14;HOU|Texans|A|#1a3a52;IND|Colts|A|#002c5f;JAC|Jaguars|A|#006778;KC|Chiefs|A|#e31837;LAC|Chargers|A|#0080c6;LV|Raiders|A|#5f6368;MIA|Dolphins|A|#008e97;NE|Patriots|A|#1b3a6b;NYJ|Jets|A|#125740;PIT|Steelers|A|#b8860b;TEN|Titans|A|#4b92db;ARI|Cardinals|N|#97233f;ATL|Falcons|N|#a71930;CAR|Panthers|N|#0085ca;CHI|Bears|N|#1c2d5a;DAL|Cowboys|N|#003594;DET|Lions|N|#0076b6;GB|Packers|N|#2f5d3a;LA|Rams|N|#003594;MIN|Vikings|N|#4f2683;NO|Saints|N|#9f8958;NYG|Giants|N|#0b2265;PHI|Eagles|N|#004c54;SEA|Seahawks|N|#2e7d32;SF|49ers|N|#aa0000;TB|Buccaneers|N|#d50a0a;WAS|Commanders|N|#5a1414"),
+ src:c=>{const l=[];EXT.forEach(e=>l.push("logos/nfl/"+c+"."+e));l.push("https://a.espncdn.com/i/teamlogos/nfl/500/"+(ESP[c]||c.toLowerCase())+".png");return l;},
+ a:[["Dimanche 13 décembre",[["TB","BAL","19h00"],["KC","CIN","19h00"],["HOU","WAS","19h00"],["ATL","CLE","19h00"],["DEN","NYJ","19h00"],["CHI","MIA","19h00"],["IND","PHI","19h00"],["NO","CAR","19h00"],["TEN","DET","19h00"],["LAC","LV","22h05"],["NYG","SEA","22h25"],["LA","SF","22h25"]]],
+  ["Nuit du 13 au 14 décembre",[["BUF","GB","02h20","Sunday Night Football"]]],
+  ["Nuit du 14 au 15 décembre",[["PIT","JAC","02h15","Monday Night Football"]]],
+  ["Nuit du 17 au 18 décembre",[["SF","LAC","02h15","Thursday Night Football"]]],
+  ["Samedi 19 décembre",[["SEA","PHI","23h00"]]]],
+ r:[["Nuit du 10 au 11 décembre",[["MIN",10,"NE",9,"Thursday Night Football"]]],
+  ["Nuit du 7 au 8 décembre",[["DAL",10,"SEA",36,"Monday Night Football"]]],
+  ["Nuit du 6 au 7 décembre",[["HOU",10,"PIT",13,"Sunday Night Football"]]],
+  ["Dimanche 6 décembre",[["WAS",20,"TEN",27],["GB",33,"NO",20],["SF",33,"NYG",23],["JAC",9,"CHI",27],["LAC",12,"TB",20],["DET",20,"ATL",12],["CIN",10,"CLE",27],["PHI",38,"ARI",39],["MIA",10,"DEN",41],["BUF",24,"NE",26],["CAR",17,"MIN",30]]]]}
+};
+SP.nba.c=[];SP.nfl.c=[];SP.nba.api="basketball/nba";SP.nba.back=6;SP.nba.fwd=3;SP.nba.nuit19=true;
+SP.nfl.api="football/nfl";SP.nfl.back=9;SP.nfl.fwd=9;SP.nfl.nuit19=false;
+// ESPN écrit certains sigles autrement : on les traduit vers les nôtres
+const ALIAS={nba:{GS:"GSW",NY:"NYK",NO:"NOP",SA:"SAS",UTAH:"UTA",WSH:"WAS"},nfl:{JAX:"JAC",LAR:"LA",WSH:"WAS"}};
+SP.mlb={nom:"MLB",tag:"Les matchs à venir et les derniers scores · heure de Paris",
+ logo:"https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png",lab:["Matchs à venir","En cours","Résultats"],
+ conf:[["all","Tous"],["A","Américaine"],["N","Nationale"],["I","Inter-ligues"]],
+ cl:[["all","Classement total"],["A","Américaine"],["N","Nationale"]],
+ eq:eq("BAL|Orioles|A|#df4601;BOS|Red Sox|A|#bd3039;NYY|Yankees|A|#3b5b92;TB|Rays|A|#2a5aa6;TOR|Blue Jays|A|#134a8e;CLE|Guardians|A|#e31937;CWS|White Sox|A|#5a5a5a;DET|Tigers|A|#1f4d8f;KC|Royals|A|#004687;MIN|Twins|A|#2e5aa3;HOU|Astros|A|#eb6e1f;LAA|Angels|A|#ba0021;ATH|Athletics|A|#006341;SEA|Mariners|A|#00685e;TEX|Rangers|A|#2858a8;ATL|Braves|N|#ce1141;MIA|Marlins|N|#00a3e0;NYM|Mets|N|#ff5910;PHI|Phillies|N|#e81828;WSH|Nationals|N|#ab0003;CHC|Cubs|N|#0e3386;CIN|Reds|N|#c6011f;MIL|Brewers|N|#3a5ba0;PIT|Pirates|N|#c99700;STL|Cardinals|N|#c41e3a;AZ|Diamondbacks|N|#a71930;COL|Rockies|N|#33006f;LAD|Dodgers|N|#005a9c;SD|Padres|N|#7a5b3a;SF|Giants|N|#fd5a1e"),
+ src:c=>{const l=[];EXT.forEach(e=>l.push("logos/mlb/"+c+"."+e));({ATH:["ath","oak"],CWS:["chw","cws"],AZ:["ari","az"],WSH:["wsh","was"]}[c]||[c.toLowerCase()]).forEach(n=>l.push("https://a.espncdn.com/i/teamlogos/mlb/500/"+n+".png"));return l;},
+ a:[],c:[],r:[],api:"baseball/mlb",back:7,fwd:5,nuit19:false,nb:30,
+ st:[["TB",98,64,0],["NYY",93,68,0],["BOS",87,75,0],["BAL",79,82,0],["TOR",79,83,0],["CLE",85,77,0],["CWS",84,78,0],["MIN",77,85,0],["DET",76,86,0],["KC",69,93,0],["HOU",81,81,0],["TEX",80,82,0],["SEA",76,86,0],["ATH",64,98,0],["LAA",62,100,0],["MIL",103,59,0],["CHC",89,73,0],["PIT",82,80,0],["STL",77,85,0],["CIN",75,87,0],["ATL",94,68,0],["PHI",88,74,0],["MIA",80,82,0],["WSH",77,85,0],["NYM",74,88,0],["LAD",100,62,0],["SD",91,71,0],["AZ",86,76,0],["SF",65,97,0],["COL",58,104,0]]};
+ALIAS.mlb={CHW:"CWS",OAK:"ATH",ARI:"AZ",WAS:"WSH"};
+// Football : les équipes (nom, couleur, logo) viennent des données elles-mêmes, car elles changent d'une compétition à l'autre
+const FOOT=(nom,api,lid,tag,fwd)=>({nom,fam:"foot",mvp:false,dyn:true,tag,logo:"https://a.espncdn.com/i/leaguelogos/soccer/500/"+lid+".png",lab:["Matchs à venir","En cours","Résultats"],conf:[],cl:[],eq:{},src:c=>[SP[sp].eq[c][3]].filter(Boolean),a:[],c:[],r:[],st:[],api,back:8,fwd,nuit19:false,nb:12});
+SP.l1=FOOT("Ligue 1","soccer/fra.1",9,"Ligue 1 : matchs, scores et classement · heure de Paris",21);
+SP.ldc=FOOT("Ligue des champions","soccer/uefa.champions",2,"Ligue des champions : matchs, scores et classement · heure de Paris",40);
+SP.liga=FOOT("LaLiga","soccer/esp.1",15,"LaLiga : matchs, scores et classement · heure de Paris",21);
+SP.pl=FOOT("Premier League","soccer/eng.1",23,"Premier League : matchs, scores et classement · heure de Paris",21);
+ALIAS.l1={};ALIAS.ldc={};ALIAS.liga={};ALIAS.pl={};
+SP.nba.nb=30;SP.nfl.nb=32;
+SP.nba.cl=[["all","Classement total"],["E","Est"],["O","Ouest"]];
+SP.nfl.cl=[["all","Classement total"],["A","AFC"],["N","NFC"]];
+SP.nba.st=[["MIN",19,7,0],["POR",15,10,0],["DEN",13,10,0],["OKC",13,12,0],["UTA",7,19,0],["LAL",18,6,0],["GSW",14,10,0],["PHX",10,14,0],["LAC",5,18,0],["SAC",3,20,0],["SAS",20,5,0],["HOU",19,5,0],["MEM",17,9,0],["DAL",13,10,0],["NOP",7,18,0],["DET",15,8,0],["CLE",10,15,0],["CHI",9,14,0],["IND",9,15,0],["MIL",5,21,0],["MIA",16,8,0],["ATL",15,9,0],["ORL",12,11,0],["WAS",9,16,0],["CHA",6,17,0],["PHI",18,8,0],["BOS",17,8,0],["NYK",13,12,0],["TOR",10,14,0],["BKN",8,16,0]];
+SP.nfl.st=[["NYG",7,4,1],["WAS",6,6,1],["DAL",5,8,0],["PHI",4,9,0],["CAR",7,6,0],["TB",5,8,0],["ATL",3,10,0],["NO",3,10,0],["SF",11,1,0],["SEA",7,5,0],["LA",7,5,0],["ARI",4,9,0],["CHI",11,2,0],["DET",10,3,0],["MIN",10,3,0],["GB",7,5,0],["DEN",10,3,0],["KC",9,4,0],["LV",5,7,0],["LAC",1,11,0],["BUF",10,2,0],["NE",7,6,0],["NYJ",4,9,0],["MIA",1,12,0],["JAC",8,4,0],["HOU",5,8,0],["IND",4,9,0],["TEN",2,11,0],["CIN",9,4,0],["PIT",8,4,0],["CLE",8,5,0],["BAL",4,9,0]];
+let sp=null,sec=null,vue="a",conf="all",cc="all",tick=0;
+const DATA={},MAJ={},ERR={},CL={},CLM={},CLERR={};
+const S=()=>SP[sp],D=()=>DATA[sp]||SP[sp];
+const heure=()=>new Date().toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"}).replace(":","h");
+function type(v,d){const E=S().eq;return E[v][1]===E[d][1]?E[v][1]:"I";}
+function badgeSimple(c){const col=S().eq[c][2];return '<span class="logo" style="background:radial-gradient(circle at 30% 25%,'+col+'cc,'+col+')">'+(S().eq[c][4]||c)+'</span>';}
+function badge(c){const l=S().src(c);if(!l.length)return badgeSimple(c);return '<img class="lg" src="'+l[0]+'" alt="'+c+'" data-n="0" onerror="secours(this)">';}
+function secours(img){const l=S().src(img.alt),n=+img.dataset.n+1;if(n<l.length){img.dataset.n=n;img.src=l[n];}else{img.outerHTML=badgeSimple(img.alt);}}
+function equipe(c,cls){return '<div class="eq '+(cls||"")+'">'+badge(c)+'<span class="nom">'+S().eq[c][0]+'</span></div>';}
+// ---------- Matchs ----------
+function afficherMatchs(){
+  const E=S().eq,src=D()[vue]||[];let h="";
+  const nb=(D().c||[]).reduce((n,g)=>n+g[1].length,0),b1=document.querySelectorAll("#principal button")[1];
+  b1.innerHTML=S().lab[1]+(nb?' <span class="pt">'+nb+'</span>':"");
+  for(const [titre,liste] of src){
+    const f=liste.filter(m=>conf==="all"||type(m[0],vue==="r"?m[2]:m[1])===conf);
+    if(!f.length)continue;
+    h+='<h2>'+titre+'<span>'+f.length+(f.length>1?" matchs":" match")+'</span></h2>';
+    for(const m of f){
+      if(vue!=="r"){
+        const mid=m[4]?'<div class="score">'+m[4][0]+' <i>–</i> '+m[4][1]+'</div><div class="petit live">● En direct · '+m[4][2]+'</div>':'<div class="heure">'+m[2]+'</div><div class="petit">'+(m[3]||"Heure de Paris")+'</div>';
+        h+='<div class="g" style="--a:'+E[m[0]][2]+'66;--b:'+E[m[1]][2]+'66">'+equipe(m[0])+'<div class="mid">'+mid+'</div>'+equipe(m[1])+'</div>';
+      }else{
+        const vg=m[1]>m[3],nul=m[1]===m[3];
+        h+='<div class="g" style="--a:'+E[m[0]][2]+'66;--b:'+E[m[2]][2]+'66">'+equipe(m[0],nul?"":vg?"gagne":"perd")+'<div class="mid"><div class="score">'+m[1]+' <i>–</i> '+m[3]+'</div><div class="petit">'+(m[4]||"Terminé")+'</div></div>'+equipe(m[2],nul?"":vg?"perd":"gagne")+'</div>';
+      }
+    }
+  }
+  const vide=vue==="c"?(MAJ[sp]===null?"Le direct est indisponible : la page n'a pas pu récupérer les données (erreur : "+(ERR[sp]||"inconnue")+").":"Aucun match en cours pour le moment. Les matchs en direct apparaîtront ici automatiquement."):(sp==="mlb"?"Aucun match pour le moment : c\'est l\'intersaison, la saison reprendra au printemps.":"Aucun match dans cette catégorie.");
+  document.getElementById("contenu").innerHTML=h||'<div class="vide">'+vide+'</div>';
+}
+// ---------- Classement ----------
+function pct(t){const n=t.w+t.l+t.t;return n?(t.w+0.5*t.t)/n:0;}
+function afficherClassement(){
+  const s=S(),E=s.eq,nfl=sp==="nfl";
+  if(s.dyn){classementFoot();return;}
+  let l=(CL[sp]||s.st.map(a=>({c:a[0],w:a[1],l:a[2],t:a[3]}))).filter(t=>E[t.c]&&(cc==="all"||E[t.c][1]===cc));
+  l=l.slice().sort((a,b)=>pct(b)-pct(a)||b.w-a.w||a.l-b.l);
+  let h='<div class="tbl'+(nfl?' nfl':'')+'"><div class="tr th"><span>#</span><span>Équipe</span><span>V</span><span>D</span>'+(nfl?'<span>N</span>':'')+'<span>%</span></div>';
+  l.forEach((t,i)=>{
+    const r=i+1,mark=(!nfl&&cc!=="all")?(r<=6?" q":r<=10?" pi":""):"";
+    const conf=cc==="all"?' <small>'+(E[t.c][1]==="E"||E[t.c][1]==="A"?s.cl[1][1]:s.cl[2][1]).toUpperCase()+'</small>':'';
+    h+='<div class="tr'+mark+'"><span class="rk">'+r+'</span><span class="eqn">'+badge(t.c)+'<span>'+E[t.c][0]+conf+'</span></span><span>'+t.w+'</span><span>'+t.l+'</span>'+(nfl?'<span>'+t.t+'</span>':'')+'<span class="pc">'+pct(t).toFixed(3).replace(/^0/,"")+'</span></div>';
+  });
+  h+='</div>';
+  if(!nfl&&cc!=="all")h+='<div class="legende"><span><i style="background:#35c759"></i>Qualifiés directs (1–6)</span><span><i style="background:#ffb020"></i>Play-in (7–10)</span></div>';
+  h+='<div class="legende"><span>Classement calculé d\'après le bilan victoires–défaites.</span></div>';
+  document.getElementById("contenu").innerHTML=h;
+}
+function classementFoot(){
+  const s=S(),E=s.eq,el=document.getElementById("contenu"),L=CL[sp];
+  if(!L){el.innerHTML='<div class="vide">'+(CLM[sp]===undefined?"Chargement du classement…":"Le classement est indisponible pour le moment (erreur : "+esc(CLERR[sp]||"inconnue")+").")+'</div>';return;}
+  const l=L.filter(t=>E[t.c]).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.w-a.w);
+  let h='<div class="tbl foot"><div class="tr th"><span>#</span><span>Équipe</span><span>J</span><span>V</span><span>N</span><span>D</span><span>Diff</span><span>Pts</span></div>';
+  l.forEach((t,i)=>{h+='<div class="tr"><span class="rk">'+(i+1)+'</span><span class="eqn">'+badge(t.c)+'<span>'+esc(E[t.c][0])+'</span></span><span>'+t.gp+'</span><span>'+t.w+'</span><span>'+t.t+'</span><span>'+t.l+'</span><span>'+(t.gd>0?"+":"")+t.gd+'</span><span class="pc">'+t.pts+'</span></div>';});
+  el.innerHTML=h+'</div><div class="legende"><span>Classement calculé d\'après les points, puis la différence de buts.</span></div>';
+}
+function afficherContenu(){if(sec==="v"){afficherMvp();return;}if(!sec){document.getElementById("contenu").innerHTML='<div class="vide">'+(S().mvp===false?"Choisis une catégorie ci-dessus : <b>Matchs</b> ou <b>Classement</b>.":"Choisis une catégorie ci-dessus : <b>Matchs</b>, <b>Classement</b> ou <b>MVP</b>.")+'</div>';return;}sec==="m"?afficherMatchs():afficherClassement();}
+// ---------- Données automatiques (API publique d'ESPN) ----------
+const PF=new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",hourCycle:"h23"});
+function parts(dt){const o={};PF.formatToParts(dt).forEach(p=>{if(p.type!=="literal")o[p.type]=+p.value;});return o;}
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const JOURS=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
+function nuit(a,b){const x=new Date(a),y=new Date(b);return "Nuit du "+x.getUTCDate()+(x.getUTCMonth()===y.getUTCMonth()?"":" "+MOIS[x.getUTCMonth()])+" au "+y.getUTCDate()+" "+MOIS[y.getUTCMonth()];}
+function etiquette(p,n19){
+  const base=Date.UTC(p.year,p.month-1,p.day);
+  if(p.hour<7)return nuit(base-864e5,base);
+  if(n19&&p.hour>=19)return nuit(base,base+864e5);
+  const d=new Date(base);return JOURS[d.getUTCDay()]+" "+d.getUTCDate()+" "+MOIS[d.getUTCMonth()];
+}
+function pied(){
+  if(!sec){document.getElementById("pied").textContent="";return;}
+  const cl=sec==="c",m=cl?CLM[sp]:MAJ[sp],err=cl?CLERR[sp]:ERR[sp];
+  document.getElementById("pied").textContent=m===undefined?"Chargement des données…":m?(cl?"Classement en direct":"Données en direct")+" · mis à jour à "+m+" · actualisation automatique":"Données en direct indisponibles (erreur : "+(err||"inconnue")+") · données figées au 13 décembre 2026";
+}
+// 1) une seule requête pour toute la période ; 2) si elle échoue, une requête par jour
+async function evenements(s,now){
+  const base="https://site.api.espn.com/apis/site/v2/sports/"+s.api+"/scoreboard?dates=",f=t=>new Date(t).toISOString().slice(0,10).replace(/-/g,"");
+  try{
+    const r=await fetch(base+f(now-(s.back+1)*864e5)+"-"+f(now+(s.fwd+1)*864e5)+"&limit=400");
+    if(!r.ok)throw new Error("http "+r.status);
+    const j=await r.json();if(!j.events)throw new Error("réponse vide");return j.events;
+  }catch(e1){
+    const jours=[];for(let i=-(s.back+1);i<=s.fwd+1;i++)jours.push(f(now+i*864e5));
+    const rep=await Promise.allSettled(jours.map(d=>fetch(base+d).then(r=>{if(!r.ok)throw new Error("http "+r.status);return r.json();})));
+    const ok=rep.filter(x=>x.status==="fulfilled"&&x.value&&x.value.events);
+    if(!ok.length)throw (rep.find(x=>x.status==="rejected")||{}).reason||e1;
+    const vus={},tous=[];ok.forEach(x=>x.value.events.forEach(e=>{if(!vus[e.id]){vus[e.id]=1;tous.push(e);}}));return tous;
+  }
+}
+// ---------- MVP de la semaine ----------
+// Pas de trophée officiel dans les données : on classe les meilleures performances individuelles des 7 derniers jours
+// d'après les "leaders" de chaque match (NBA : points + 1,2 x rebonds + 1,5 x passes ; NFL : points de fantasy football).
+function lireLeaders(c,H,V){
+  const o=[];
+  [H,V].forEach(X=>(X.leaders||[]).forEach(cat=>(cat.leaders||[]).forEach(l=>o.push({cat,l,X}))));
+  if(!o.length)(c.leaders||[]).forEach(cat=>(cat.leaders||[]).forEach(l=>{
+    const tid=String((l.team&&l.team.id)||(l.athlete&&l.athlete.team&&l.athlete.team.id)||"");
+    const X=(H.team&&String(H.team.id)===tid)?H:(V.team&&String(V.team.id)===tid)?V:null;if(X)o.push({cat,l,X});
+  }));
+  return o;
+}
+function candidats(k,c,H,V,ts,evid){
+  const code=x=>ALIAS[k][x.team.abbreviation]||x.team.abbreviation,P={};
+  for(const {cat,l,X} of lireLeaders(c,H,V)){
+    const a=l.athlete;if(!a||!a.id)continue;
+    const nc=((cat.abbreviation||"")+" "+(cat.name||"")).toLowerCase(),dv=String(l.displayValue||""),val=Number(l.value!==undefined?l.value:l.displayValue)||0;
+    const Y=X===H?V:H;
+    const p=P[a.id]||(P[a.id]={id:a.id,nom:a.displayName||a.fullName||"?",photo:(typeof a.headshot==="string"?a.headshot:a.headshot&&a.headshot.href)||"https://a.espncdn.com/i/headshots/"+k+"/players/full/"+a.id+".png",pos:(a.position&&a.position.abbreviation)||"",num:a.jersey||"",tm:code(X),opp:code(Y),st:+X.score,so:+Y.score,ts,ev:evid,pts:0,reb:0,ast:0,fp:0,lines:[]});
+    if(k==="nba"){
+      if(/pts|point/.test(nc))p.pts=Math.max(p.pts,val);else if(/reb/.test(nc))p.reb=Math.max(p.reb,val);else if(/ast|assist/.test(nc))p.ast=Math.max(p.ast,val);
+    }else if(k==="mlb"){
+      const g=re=>+((re.exec(dv)||[])[1]||0);
+      const hr=g(/(\d+)\s*HR/)||(/\bHR\b/.test(dv)?1:0),rbi=g(/(\d+)\s*RBI/),h=g(/(\d+)\s*-\s*\d+/)||g(/(\d+)\s*H\b/),ip=g(/(\d+(?:\.\d)?)\s*IP/),so=g(/(\d+)\s*K\b/),er=g(/(\d+)\s*ER/);
+      p.fp+=4*hr+1.5*rbi+h+1.5*ip+so-2*er;p.lines.push([String(cat.displayName||cat.name||"Performance"),dv]);
+    }else{
+      const td=+((/(\d+)\s*TD/.exec(dv)||[])[1]||0),it=+((/(\d+)\s*INT/.exec(dv)||[])[1]||0);
+      if(/pass/.test(nc)){p.fp+=0.04*val+4*td-2*it;p.lines.push(["Passe",dv]);}
+      else if(/rush/.test(nc)){p.fp+=0.1*val+6*td;p.lines.push(["Course",dv]);}
+      else if(/receiv/.test(nc)){p.fp+=0.1*val+6*td;p.lines.push(["Réception",dv]);}
+    }
+  }
+  return Object.values(P).map(p=>{p.score=k==="nba"?p.pts+1.2*p.reb+1.5*p.ast:p.fp;return p;}).filter(p=>p.score>0);
+}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ini=n=>esc(String(n).split(" ").map(w=>w[0]).filter(Boolean).slice(0,2).join("").toUpperCase());
+function sansPhoto(img){img.outerHTML='<span class="ini">'+img.dataset.i+'</span>';}
+const BOX={};
+async function boite(id){
+  if(BOX[id])return BOX[id];
+  const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event="+id);
+  if(!r.ok)throw new Error("http "+r.status);
+  const j=await r.json(),o={};
+  ((j.boxscore&&j.boxscore.players)||[]).forEach(t=>(t.statistics||[]).forEach(g=>{
+    const lab=(g.labels||g.names||[]).map(x=>String(x).toUpperCase());
+    (g.athletes||[]).forEach(a=>{
+      if(!a.athlete||!a.stats)return;
+      const f=n=>{const i=lab.indexOf(n);return i<0||a.stats[i]===undefined?undefined:(parseFloat(a.stats[i])||0);};
+      o[a.athlete.id]={pts:f("PTS"),reb:f("REB"),ast:f("AST"),stl:f("STL"),blk:f("BLK")};
+    });
+  }));
+  BOX[id]=o;return o;
+}
+function chipsNba(p){
+  const L=[["PTS",p.pts],["REB",p.reb],["AST",p.ast]];
+  if(p.box)L.push(["INT",p.stl],["CTR",p.blk]);
+  return '<div class="chips">'+L.map(x=>'<div class="chip"><b>'+(x[1]||(p.box?0:"–"))+'</b><i>'+x[0]+'</i></div>').join("")+'</div>';
+}
+function afficherMvp(){
+  const s=S(),E=s.eq,L=D().mvp,el=document.getElementById("contenu");
+  if(!L){el.innerHTML='<div class="vide">'+(MAJ[sp]===undefined?"Chargement des données…":"Le MVP de la semaine est calculé à partir des données en direct, indisponibles pour le moment (erreur : "+esc(ERR[sp]||"inconnue")+").")+'</div>';return;}
+  if(!L.length){el.innerHTML='<div class="vide">'+(sp==="mlb"?"Pas de match cette semaine : c\'est l\'intersaison. Le MVP apparaîtra à la reprise de la saison.":"Pas encore de performance à classer cette semaine.")+'</div>';return;}
+  const dt=p=>new Date(p.ts).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",day:"numeric",month:"short"});
+  const rencontre=p=>E[p.tm][0]+" "+p.st+" – "+p.so+" "+E[p.opp][0]+" · "+dt(p);
+  const photo=(p,cls)=>'<img src="'+esc(p.photo)+'" alt="'+esc(p.nom)+'" data-i="'+ini(p.nom)+'" onerror="sansPhoto(this)">';
+  const stat=p=>sp==="nba"?[["PTS",p.pts],["REB",p.reb],["AST",p.ast]].map(x=>x[1]?x[1]+" "+x[0].toLowerCase():"").filter(Boolean).join(" · "):p.lines.map(x=>x[1]).join(" · ");
+  const m=L[0];
+  let h='<div class="mvp" style="--c:'+E[m.tm][2]+'"><div class="ban">★ MVP de la semaine</div><div class="corps"><div class="ph">'+photo(m)+'</div><div><div class="nm">'+esc(m.nom)+'</div><div class="ss">'+esc([m.pos,m.num?"#"+m.num:"",E[m.tm][0]].filter(Boolean).join(" · "))+'</div>';
+  if(sp==="nba")h+=chipsNba(m);
+  else h+='<div class="lines">'+m.lines.map(x=>'<div><b>'+x[0]+'</b> '+esc(x[1])+'</div>').join("")+'</div>';
+  h+='<div class="mt">'+esc(rencontre(m))+'</div></div></div></div>';
+  if(L.length>1){
+    h+='<h2>Ils suivent</h2><div class="tbl">'+L.slice(1).map((p,i)=>'<div class="ot" style="--c:'+E[p.tm][2]+'"><span class="rk">'+(i+2)+'</span><span class="mini">'+photo(p)+'</span><div><div class="n">'+esc(p.nom)+' <small style="color:var(--mut)">'+esc([p.pos,E[p.tm][0]].filter(Boolean).join(" · "))+'</small></div>'+(sp==="nba"?chipsNba(p):'<div class="lines">'+p.lines.map(x=>'<div><b>'+x[0]+'</b> '+esc(x[1])+'</div>').join("")+'</div>')+'<div class="mt">'+esc(rencontre(p))+'</div></div></div>').join("")+'</div>';
+  }
+  h+='<div class="legende"><span>Meilleures performances individuelles des 7 derniers jours, d\'après les leaders de chaque match ('+(sp==="nba"?"points + rebonds + passes + interceptions + contres":sp==="mlb"?"coups sûrs, circuits, points produits, manches lancées et retraits sur prises":"yards et touchdowns")+'). Ce n\'est pas un trophée officiel.</span></div>';
+  el.innerHTML=h;
+}
+const DAYS={};
+// Football : une requête par jour. Les jours passés sont gardés en mémoire, aujourd'hui est rafraîchi chaque minute, le futur toutes les 30 minutes
+async function evenementsFoot(s,k,now){
+  const f=t=>new Date(t).toISOString().slice(0,10).replace(/-/g,""),jour=d=>Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)),auj=jour(f(now)),C=DAYS[k]||(DAYS[k]={}),liste=[];
+  for(let i=-(s.back+1);i<=s.fwd+1;i++)liste.push(f(now+i*864e5));
+  const besoin=liste.filter(d=>{const c=C[d];if(!c)return true;const dd=(jour(d)-auj)/864e5,age=now-c.t;return dd<-1?false:dd<=1?age>50e3:age>30*60e3;});
+  let derniere=null;
+  await Promise.all(besoin.map(async d=>{try{const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/"+s.api+"/scoreboard?dates="+d);if(!r.ok)throw new Error("http "+r.status);const j=await r.json();C[d]={t:now,ev:j.events||[]};}catch(e){derniere=e;}}));
+  const vus={},tous=[];liste.forEach(d=>(C[d]?C[d].ev:[]).forEach(e=>{if(!vus[e.id]){vus[e.id]=1;tous.push(e);}}));
+  if(!tous.length&&derniere)throw derniere;
+  return tous;
+}
+function equipeDyn(s,t){
+  const id=String(t.id),logo=t.logo||(t.logos&&t.logos[0]&&t.logos[0].href)||"";
+  if(!s.eq[id])s.eq[id]=[t.shortDisplayName||t.displayName||t.name||t.abbreviation||id,"x","#"+String(t.color||"444444").replace("#",""),logo,t.abbreviation||""];
+  else if(!s.eq[id][3]&&logo)s.eq[id][3]=logo;
+  return id;
+}
+async function charger(k){
+  const s=SP[k],now=Date.now();
+  try{
+    const evs=s.dyn?await evenementsFoot(s,k,now):await evenements(s,now);
+    const MV=[],A={},C={},R={},add=(G,lab,ts,g)=>{const o=G[lab]||(G[lab]={t:ts,l:[]});o.t=Math.min(o.t,ts);o.l.push([ts,g]);};
+    for(const e of evs){
+      const c=e.competitions&&e.competitions[0];if(!c)continue;
+      const cp=c.competitors||[],H=cp.find(x=>x.homeAway==="home"),V=cp.find(x=>x.homeAway==="away");if(!H||!V)continue;
+      const code=x=>s.dyn?equipeDyn(s,x.team):(ALIAS[k][x.team.abbreviation]||x.team.abbreviation),h=code(H),v=code(V);
+      if(!s.eq[h]||!s.eq[v])continue;
+      const st=e.status.type,dt=new Date(e.date),p=parts(dt),lab=etiquette(p,s.nuit19),ts=dt.getTime();
+      const hr=String(p.hour).padStart(2,"0")+"h"+String(p.minute).padStart(2,"0");
+      if(st.state==="post"){const det=String(st.shortDetail||"");add(R,lab,ts,[v,+V.score,h,+H.score].concat(s.dyn&&/AET|Pens|penalt/i.test(det)?[det]:[]));if(!s.dyn&&ts>=now-7*864e5)MV.push(...candidats(k,c,H,V,ts,e.id));}
+      else if(st.state==="in")add(C,"En direct",ts,[v,h,hr,"",[+V.score,+H.score,st.shortDetail||"en cours"]]);
+      else if(st.state==="pre"&&!/POSTPONED|CANCELED/i.test(st.name||""))add(A,lab,ts,[v,h,hr]);
+    }
+    const out=(G,desc)=>Object.entries(G).sort((x,y)=>desc?y[1].t-x[1].t:x[1].t-y[1].t).map(([t,g])=>[t,g.l.sort((x,y)=>x[0]-y[0]).map(x=>x[1])]);
+    const best={};MV.forEach(p=>{if(!best[p.id]||p.score>best[p.id].score)best[p.id]=p;});
+    const top=Object.values(best).sort((x,y)=>y.score-x.score).slice(0,8);
+    if(k==="nba"){
+      // Feuille de match complète (interceptions, contres) : une seule requête par match terminé, gardée en mémoire
+      await Promise.all([...new Set(top.map(p=>p.ev))].map(id=>boite(id).catch(()=>null)));
+      top.forEach(p=>{const b=BOX[p.ev]&&BOX[p.ev][p.id];
+        if(b&&b.stl!==undefined&&b.blk!==undefined){p.box=true;p.pts=b.pts!==undefined?b.pts:p.pts;p.reb=b.reb!==undefined?b.reb:p.reb;p.ast=b.ast!==undefined?b.ast:p.ast;p.stl=b.stl;p.blk=b.blk;p.score=p.pts+1.2*p.reb+1.5*p.ast+2*p.stl+2*p.blk;}});
+      top.sort((x,y)=>y.score-x.score);
+    }
+    DATA[k]={a:out(A,false),c:out(C,false),r:out(R,true),mvp:top.slice(0,5)};
+    MAJ[k]=heure();
+  }catch(err){ERR[k]=String((err&&err.message)||err);if(!DATA[k])MAJ[k]=null;}
+  if(k===sp&&(sec==="m"||sec==="v")){pied();afficherContenu();}
+}
+// Lit n'importe quelle réponse "standings" d'ESPN : on cherche toutes les listes d'équipes avec leurs stats
+function lireClassement(j,k){
+  const out={},num=(e,n,ab)=>{const x=(e.stats||[]).find(y=>y.name===n||y.abbreviation===ab);return x?(Number(x.value!==undefined?x.value:x.displayValue)||0):0;};
+  (function marche(o){
+    if(!o||typeof o!=="object")return;
+    if(Array.isArray(o)){o.forEach(marche);return;}
+    if(Array.isArray(o.entries)&&o.entries.length&&o.entries[0].team&&o.entries[0].stats){
+      o.entries.forEach(e=>{const s=SP[k],c=s.dyn?equipeDyn(s,e.team):(ALIAS[k][e.team.abbreviation]||e.team.abbreviation);if(!s.eq[c])return;const r=out[c]={c,w:num(e,"wins","W"),l:num(e,"losses","L"),t:num(e,"ties","T")||num(e,"draws","D"),gp:num(e,"gamesPlayed","GP"),pts:num(e,"points","PTS"),gd:num(e,"pointDifferential","GD")};r.gp=r.gp||r.w+r.l+r.t;});
+    }
+    Object.values(o).forEach(marche);
+  })(j);
+  return Object.values(out);
+}
+async function chargerCl(k){
+  const s=SP[k],urls=s.dyn?["https://site.api.espn.com/apis/v2/sports/"+s.api+"/standings","https://site.web.api.espn.com/apis/v2/sports/"+s.api+"/standings"]:["https://site.web.api.espn.com/apis/v2/sports/"+s.api+"/standings?seasontype=2&type=0&level=3","https://site.api.espn.com/apis/v2/sports/"+s.api+"/standings"];
+  for(const u of urls){
+    try{
+      const r=await fetch(u);if(!r.ok)throw new Error("http "+r.status);
+      const l=lireClassement(await r.json(),k);if(l.length<s.nb)throw new Error("classement incomplet ("+l.length+" équipes)");
+      CL[k]=l;CLM[k]=heure();break;
+    }catch(e){CLERR[k]=String((e&&e.message)||e);}
+  }
+  if(!CL[k])CLM[k]=null;
+  if(k===sp&&sec==="c"){pied();afficherClassement();}
+}
+// ---------- Navigation ----------
+function habiller(){
+  const s=S(),img=document.getElementById("lg"),t=document.getElementById("titre");
+  document.body.dataset.sport=sp;document.body.dataset.fam=s.fam||"";
+  const bm=document.querySelector('#secs button[data-sec="v"]');if(bm)bm.style.display=s.mvp===false?"none":"";
+  document.querySelectorAll("#ligues button").forEach(b=>b.classList.toggle("on",b.dataset.k===sp));
+  document.getElementById("tag").textContent=s.tag;
+  document.querySelectorAll("#secs button").forEach(b=>b.classList.toggle("on",b.dataset.sec===sec));
+  document.getElementById("principal").style.display=sec==="m"?"flex":"none";
+  const bs=document.querySelectorAll("#principal button");bs[0].textContent=s.lab[0];bs[2].textContent=s.lab[2];
+  bs.forEach(b=>b.classList.toggle("on",b.dataset.v===vue));
+  const tabs=sec==="m"?s.conf:sec==="c"?s.cl:[],cur=sec==="m"?conf:cc;
+  document.getElementById("conf").style.display=(sec==="m"||sec==="c")&&tabs.length?"flex":"none";
+  document.getElementById("conf").innerHTML=tabs.map(c=>'<button data-c="'+c[0]+'"'+(c[0]===cur?' class="on"':'')+'>'+c[1]+'</button>').join("");
+  document.querySelectorAll("#conf button").forEach(b=>b.onclick=()=>{if(sec==="m")conf=b.dataset.c;else cc=b.dataset.c;habiller();});
+  t.textContent=s.nom;t.style.display="block";img.style.display="none";
+  img.onload=()=>{img.style.display="block";t.style.display="none";};
+  img.onerror=()=>{img.style.display="none";t.style.display="block";};
+  img.src=s.logo;pied();afficherContenu();
+}
+function route(){
+  const h=location.hash.replace("#","");
+  const h2=h==="foot"?"l1":h;sp=Object.prototype.hasOwnProperty.call(SP,h2)?h2:null;
+  if(!sp){document.body.dataset.sport="home";document.body.dataset.fam="";document.title="Sports en direct";window.scrollTo(0,0);return;}
+  document.title=SP[sp].nom+" – Matchs et classement";
+  sec=null;vue="a";conf="all";cc="all";
+  window.scrollTo(0,0);habiller();charger(sp);chargerCl(sp);
+}
+document.querySelectorAll(".tile").forEach(b=>b.onclick=()=>{location.hash="#"+b.dataset.go;});
+document.getElementById("retour").onclick=()=>{location.hash="";};
+document.querySelectorAll("#secs button").forEach(b=>b.onclick=()=>{sec=b.dataset.sec;habiller();});
+document.querySelectorAll("#principal button").forEach(b=>b.onclick=()=>{vue=b.dataset.v;habiller();});
+function changerLigue(k){sp=k;conf="all";cc="all";history.replaceState(null,"","#"+k);document.title=SP[k].nom+" – Matchs et classement";window.scrollTo(0,0);habiller();charger(k);chargerCl(k);}
+document.querySelectorAll("#ligues button").forEach(b=>b.onclick=()=>changerLigue(b.dataset.k));
+window.addEventListener("hashchange",route);
+setInterval(()=>{if(sp&&!document.hidden){charger(sp);if(++tick%5===0)chargerCl(sp);}},60000);
+route();
+</script>
+</body>
+</html>
